@@ -26,18 +26,32 @@ import 'package:pigeon/pigeon.dart';
 abstract class OcrMrzNfcFacePluginApi {
   Map<String?, Object?>? parseMrz(String text);
   Map<String?, Object?>? parseMrzLines(List<String> lines);
+
+  @async
   Map<String?, Object?>? parseMrzFromBytes(Uint8List bytes);
+
+  @async
   Map<String?, Object?>? parseMrzFromImage(String path);
+
+  @async
   Map<String?, Object?>? parseOcrFromBytes(Uint8List bytes);
+
+  @async
   Map<String?, Object?>? parseOcrFromImage(String path);
+
+  @async
   Map<String?, Object?>? openCamera([Map<String?, Object?>? data]);
+
   bool closeCamera();
   bool isNfcSupported();
   bool isNfcEnabled();
+
+  @async
   Map<String?, Object?>? startScanNfc({
     required String docNumber,
     required String birthDate,
     required String expiryDate,
   });
+
   bool stopScanNfc();
 }

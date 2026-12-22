@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.example.ocr_mrz_nfc_face_example"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

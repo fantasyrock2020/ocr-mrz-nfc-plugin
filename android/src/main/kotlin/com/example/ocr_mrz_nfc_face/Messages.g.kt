@@ -13,6 +13,12 @@ import io.flutter.plugin.common.StandardMethodCodec
 import io.flutter.plugin.common.StandardMessageCodec
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 private object MessagesPigeonUtils {
 
   fun wrapResult(result: Any?): List<Any?> {
@@ -56,19 +62,20 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
   }
 }
 
+
 /** Generated interface from Pigeon that represents a handler of messages from Flutter. */
 interface OcrMrzNfcFacePluginApi {
   fun parseMrz(text: String): Map<String?, Any?>?
   fun parseMrzLines(lines: List<String>): Map<String?, Any?>?
-  fun parseMrzFromBytes(bytes: ByteArray): Map<String?, Any?>?
-  fun parseMrzFromImage(path: String): Map<String?, Any?>?
-  fun parseOcrFromBytes(bytes: ByteArray): Map<String?, Any?>?
-  fun parseOcrFromImage(path: String): Map<String?, Any?>?
-  fun openCamera(data: Map<String?, Any?>?): Map<String?, Any?>?
+  suspend fun parseMrzFromBytes(bytes: ByteArray): Map<String?, Any?>?
+  suspend fun parseMrzFromImage(path: String): Map<String?, Any?>?
+  suspend fun parseOcrFromBytes(bytes: ByteArray): Map<String?, Any?>?
+  suspend fun parseOcrFromImage(path: String): Map<String?, Any?>?
+  suspend fun openCamera(data: Map<String?, Any?>?): Map<String?, Any?>?
   fun closeCamera(): Boolean
   fun isNfcSupported(): Boolean
   fun isNfcEnabled(): Boolean
-  fun startScanNfc(docNumber: String, birthDate: String, expiryDate: String): Map<String?, Any?>?
+  suspend fun startScanNfc(docNumber: String, birthDate: String, expiryDate: String): Map<String?, Any?>?
   fun stopScanNfc(): Boolean
 
   companion object {
@@ -120,12 +127,14 @@ interface OcrMrzNfcFacePluginApi {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val bytesArg = args[0] as ByteArray
-            val wrapped: List<Any?> = try {
-              listOf(api.parseMrzFromBytes(bytesArg))
-            } catch (exception: Throwable) {
-              MessagesPigeonUtils.wrapError(exception)
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.parseMrzFromBytes(bytesArg))
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
             }
-            reply.reply(wrapped)
           }
         } else {
           channel.setMessageHandler(null)
@@ -137,12 +146,14 @@ interface OcrMrzNfcFacePluginApi {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val pathArg = args[0] as String
-            val wrapped: List<Any?> = try {
-              listOf(api.parseMrzFromImage(pathArg))
-            } catch (exception: Throwable) {
-              MessagesPigeonUtils.wrapError(exception)
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.parseMrzFromImage(pathArg))
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
             }
-            reply.reply(wrapped)
           }
         } else {
           channel.setMessageHandler(null)
@@ -154,12 +165,14 @@ interface OcrMrzNfcFacePluginApi {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val bytesArg = args[0] as ByteArray
-            val wrapped: List<Any?> = try {
-              listOf(api.parseOcrFromBytes(bytesArg))
-            } catch (exception: Throwable) {
-              MessagesPigeonUtils.wrapError(exception)
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.parseOcrFromBytes(bytesArg))
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
             }
-            reply.reply(wrapped)
           }
         } else {
           channel.setMessageHandler(null)
@@ -171,12 +184,14 @@ interface OcrMrzNfcFacePluginApi {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val pathArg = args[0] as String
-            val wrapped: List<Any?> = try {
-              listOf(api.parseOcrFromImage(pathArg))
-            } catch (exception: Throwable) {
-              MessagesPigeonUtils.wrapError(exception)
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.parseOcrFromImage(pathArg))
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
             }
-            reply.reply(wrapped)
           }
         } else {
           channel.setMessageHandler(null)
@@ -188,12 +203,14 @@ interface OcrMrzNfcFacePluginApi {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val dataArg = args[0] as Map<String?, Any?>?
-            val wrapped: List<Any?> = try {
-              listOf(api.openCamera(dataArg))
-            } catch (exception: Throwable) {
-              MessagesPigeonUtils.wrapError(exception)
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.openCamera(dataArg))
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
             }
-            reply.reply(wrapped)
           }
         } else {
           channel.setMessageHandler(null)
@@ -252,12 +269,14 @@ interface OcrMrzNfcFacePluginApi {
             val docNumberArg = args[0] as String
             val birthDateArg = args[1] as String
             val expiryDateArg = args[2] as String
-            val wrapped: List<Any?> = try {
-              listOf(api.startScanNfc(docNumberArg, birthDateArg, expiryDateArg))
-            } catch (exception: Throwable) {
-              MessagesPigeonUtils.wrapError(exception)
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.startScanNfc(docNumberArg, birthDateArg, expiryDateArg))
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
             }
-            reply.reply(wrapped)
           }
         } else {
           channel.setMessageHandler(null)

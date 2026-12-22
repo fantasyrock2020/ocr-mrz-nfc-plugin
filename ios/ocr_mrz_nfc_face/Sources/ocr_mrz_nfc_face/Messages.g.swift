@@ -95,19 +95,20 @@ class MessagesPigeonCodec: FlutterStandardMessageCodec, @unchecked Sendable {
   static let shared = MessagesPigeonCodec(readerWriter: MessagesPigeonCodecReaderWriter())
 }
 
+
 /// Generated protocol from Pigeon that represents a handler of messages from Flutter.
 protocol OcrMrzNfcFacePluginApi {
   func parseMrz(text: String) throws -> [String?: Any?]?
   func parseMrzLines(lines: [String]) throws -> [String?: Any?]?
-  func parseMrzFromBytes(bytes: FlutterStandardTypedData) throws -> [String?: Any?]?
-  func parseMrzFromImage(path: String) throws -> [String?: Any?]?
-  func parseOcrFromBytes(bytes: FlutterStandardTypedData) throws -> [String?: Any?]?
-  func parseOcrFromImage(path: String) throws -> [String?: Any?]?
-  func openCamera(data: [String?: Any?]?) throws -> [String?: Any?]?
+  func parseMrzFromBytes(bytes: FlutterStandardTypedData) async throws -> [String?: Any?]?
+  func parseMrzFromImage(path: String) async throws -> [String?: Any?]?
+  func parseOcrFromBytes(bytes: FlutterStandardTypedData) async throws -> [String?: Any?]?
+  func parseOcrFromImage(path: String) async throws -> [String?: Any?]?
+  func openCamera(data: [String?: Any?]?) async throws -> [String?: Any?]?
   func closeCamera() throws -> Bool
   func isNfcSupported() throws -> Bool
   func isNfcEnabled() throws -> Bool
-  func startScanNfc(docNumber: String, birthDate: String, expiryDate: String) throws -> [String?: Any?]?
+  func startScanNfc(docNumber: String, birthDate: String, expiryDate: String) async throws -> [String?: Any?]?
   func stopScanNfc() throws -> Bool
 }
 
@@ -152,11 +153,13 @@ class OcrMrzNfcFacePluginApiSetup {
       parseMrzFromBytesChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let bytesArg = args[0] as! FlutterStandardTypedData
-        do {
-          let result = try api.parseMrzFromBytes(bytes: bytesArg)
-          reply(wrapResult(result))
-        } catch {
-          reply(wrapError(error))
+        Task { @MainActor in
+          do {
+            let result = try await api.parseMrzFromBytes(bytes: bytesArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
         }
       }
     } else {
@@ -167,11 +170,13 @@ class OcrMrzNfcFacePluginApiSetup {
       parseMrzFromImageChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let pathArg = args[0] as! String
-        do {
-          let result = try api.parseMrzFromImage(path: pathArg)
-          reply(wrapResult(result))
-        } catch {
-          reply(wrapError(error))
+        Task { @MainActor in
+          do {
+            let result = try await api.parseMrzFromImage(path: pathArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
         }
       }
     } else {
@@ -182,11 +187,13 @@ class OcrMrzNfcFacePluginApiSetup {
       parseOcrFromBytesChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let bytesArg = args[0] as! FlutterStandardTypedData
-        do {
-          let result = try api.parseOcrFromBytes(bytes: bytesArg)
-          reply(wrapResult(result))
-        } catch {
-          reply(wrapError(error))
+        Task { @MainActor in
+          do {
+            let result = try await api.parseOcrFromBytes(bytes: bytesArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
         }
       }
     } else {
@@ -197,11 +204,13 @@ class OcrMrzNfcFacePluginApiSetup {
       parseOcrFromImageChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let pathArg = args[0] as! String
-        do {
-          let result = try api.parseOcrFromImage(path: pathArg)
-          reply(wrapResult(result))
-        } catch {
-          reply(wrapError(error))
+        Task { @MainActor in
+          do {
+            let result = try await api.parseOcrFromImage(path: pathArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
         }
       }
     } else {
@@ -212,11 +221,13 @@ class OcrMrzNfcFacePluginApiSetup {
       openCameraChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let dataArg: [String?: Any?]? = nilOrValue(args[0])
-        do {
-          let result = try api.openCamera(data: dataArg)
-          reply(wrapResult(result))
-        } catch {
-          reply(wrapError(error))
+        Task { @MainActor in
+          do {
+            let result = try await api.openCamera(data: dataArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
         }
       }
     } else {
@@ -268,11 +279,13 @@ class OcrMrzNfcFacePluginApiSetup {
         let docNumberArg = args[0] as! String
         let birthDateArg = args[1] as! String
         let expiryDateArg = args[2] as! String
-        do {
-          let result = try api.startScanNfc(docNumber: docNumberArg, birthDate: birthDateArg, expiryDate: expiryDateArg)
-          reply(wrapResult(result))
-        } catch {
-          reply(wrapError(error))
+        Task { @MainActor in
+          do {
+            let result = try await api.startScanNfc(docNumber: docNumberArg, birthDate: birthDateArg, expiryDate: expiryDateArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
         }
       }
     } else {
