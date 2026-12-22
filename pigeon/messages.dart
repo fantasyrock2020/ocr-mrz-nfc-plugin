@@ -24,6 +24,20 @@ import 'package:pigeon/pigeon.dart';
 )
 @HostApi()
 abstract class OcrMrzNfcFacePluginApi {
-  /// Returns the system version of the host platform.
-  String getPlatformVersion();
+  Map<String?, Object?>? parseMrz(String text);
+  Map<String?, Object?>? parseMrzLines(List<String> lines);
+  Map<String?, Object?>? parseMrzFromBytes(Uint8List bytes);
+  Map<String?, Object?>? parseMrzFromImage(String path);
+  Map<String?, Object?>? parseOcrFromBytes(Uint8List bytes);
+  Map<String?, Object?>? parseOcrFromImage(String path);
+  Map<String?, Object?>? openCamera([Map<String?, Object?>? data]);
+  bool closeCamera();
+  bool isNfcSupported();
+  bool isNfcEnabled();
+  Map<String?, Object?>? startScanNfc({
+    required String docNumber,
+    required String birthDate,
+    required String expiryDate,
+  });
+  bool stopScanNfc();
 }

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 import 'ocr_mrz_nfc_face_pigeon.dart';
@@ -23,7 +25,55 @@ abstract class OcrMrzNfcFacePlatform extends PlatformInterface {
     _instance = instance;
   }
 
-  Future<String?> getPlatformVersion() {
-    throw UnimplementedError('platformVersion() has not been implemented.');
+  Future<Map<dynamic, dynamic>?> parseMrz(String text) {
+    throw UnimplementedError('parseMrz() has not been implemented.');
+  }
+
+  Future<Map<dynamic, dynamic>?> parseMrzLines(List<String> lines) {
+    throw UnimplementedError('parseMrzLines() has not been implemented.');
+  }
+
+  Future<Map<dynamic, dynamic>?> parseMrzFromBytes(Uint8List bytes) async {
+    throw UnimplementedError('parseMrzFromBytes() has not been implemented.');
+  }
+
+  Future<Map<dynamic, dynamic>?> parseMrzFromImage(String path) {
+    throw UnimplementedError('parseMrzFromImage() has not been implemented.');
+  }
+
+  Future<Map<dynamic, dynamic>?> parseOcrFromBytes(Uint8List bytes) {
+    throw UnimplementedError('parseOcrFromBytes() has not been implemented.');
+  }
+
+  Future<Map<dynamic, dynamic>?> parseOcrFromImage(String path) {
+    throw UnimplementedError('parseOcrFromImage() has not been implemented.');
+  }
+
+  Future<Map<dynamic, dynamic>?> openCamera([Map<String, dynamic>? data]) {
+    throw UnimplementedError('openCamera() has not been implemented.');
+  }
+
+  Future<bool> closeCamera() {
+    throw UnimplementedError('closeCamera() has not been implemented.');
+  }
+
+  Future<bool> isNfcSupported() {
+    throw UnimplementedError('isNfcSupported() has not been implemented.');
+  }
+
+  Future<bool> isNfcEnabled() {
+    throw UnimplementedError('isNfcEnabled() has not been implemented.');
+  }
+
+  Future<Map<dynamic, dynamic>?> startScanNfc({
+    required String docNumber,
+    required String birthDate,
+    required String expiryDate,
+  }) {
+    throw UnimplementedError('startScanNfc() has not been implemented.');
+  }
+
+  Future<bool> stopScanNfc() {
+    throw UnimplementedError('stopScanNfc() has not been implemented.');
   }
 }
