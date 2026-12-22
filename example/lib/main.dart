@@ -1,8 +1,8 @@
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:ocr_mrz_nfc_face/ocr_mrz_nfc_face.dart';
 
 void main() {
@@ -17,44 +17,78 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
-  String _platformVersion = 'Unknown';
-  final _ocrMrzNfcFacePlugin = OcrMrzNfcFace();
+  final _plugin = OcrMrzNfcFace();
+  final ImagePicker _picker = ImagePicker();
+  MrzResult? _mrzResult;
+  OcrResult? _ocrResult;
 
   @override
   void initState() {
     super.initState();
-    initPlatformState();
+    // _plugin.openCamera(
+    //   ScanConfig(
+    //     mrzConfig: MrzConfig(
+    //       maskBackgroundColor: Colors.white,
+    //       borderColor: Colors.yellow,
+    //       title: 'Scan MRZ',
+    //       textColor: Colors.pink,
+    //     ),
+    //   ),
+    // );
   }
 
-  // Platform messages are asynchronous, so we initialize in an async method.
-  Future<void> initPlatformState() async {
-    String platformVersion;
-    // Platform messages may fail, so we use a try/catch PlatformException.
-    // We also handle the message potentially returning null.
-    try {
-      platformVersion =
-          await _ocrMrzNfcFacePlugin.getPlatformVersion() ??
-          'Unknown platform version';
-    } on PlatformException {
-      platformVersion = 'Failed to get platform version.';
+  Future<void> _onPickBackImage() async {
+    final image = await _picker.pickImage(source: ImageSource.gallery);
+    if (image != null) {
+      final result = await _plugin.parseMrzFromBytes(await image.readAsBytes());
+      setState(() {
+        _mrzResult = result;
+      });
     }
+  }
 
-    // If the widget was removed from the tree while the asynchronous platform
-    // message was in flight, we want to discard the reply rather than calling
-    // setState to update our non-existent appearance.
-    if (!mounted) return;
-
-    setState(() {
-      _platformVersion = platformVersion;
-    });
+  Future<void> _onPickFrontImage() async {
+    final image = await _picker.pickImage(source: ImageSource.gallery);
+    if (image != null) {
+      final result = await _plugin.parseOcrFromBytes(await image.readAsBytes());
+      setState(() {
+        _ocrResult = result;
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       home: Scaffold(
-        appBar: AppBar(title: const Text('Plugin example app')),
-        body: Center(child: Text('Running on: $_platformVersion\n')),
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20.0),
+            child: Column(
+              spacing: 16,
+              children: [
+                Column(
+                  children: [
+                    Text('${_mrzResult ?? ''}'),
+                    FilledButton(
+                      onPressed: _onPickBackImage,
+                      child: Text('Back'),
+                    ),
+                  ],
+                ),
+                Column(
+                  children: [
+                    Text('${_ocrResult ?? ''}'),
+                    FilledButton(
+                      onPressed: _onPickFrontImage,
+                      child: Text('Front'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

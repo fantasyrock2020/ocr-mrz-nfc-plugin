@@ -6,6 +6,11 @@ import 'nfc/nfc_result.dart';
 import 'ocr/ocr_result.dart';
 import 'ocr_mrz_nfc_face_platform_interface.dart';
 
+export 'ocr/ocr_result.dart';
+export 'config/scan_config.dart';
+export 'mrz/mrz_result.dart';
+export 'nfc/nfc_result.dart';
+
 class OcrMrzNfcFace {
   /// Parses raw MRZ text block into an [MrzResult].
   Future<MrzResult?> parseMrz(String text) async {

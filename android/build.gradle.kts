@@ -73,4 +73,22 @@ kotlin {
 
 dependencies {
     testImplementation("org.jetbrains.kotlin:kotlin-test")
+
+    implementation("androidx.core:core-ktx:1.20.0")
+    implementation("androidx.appcompat:appcompat:1.8.0")
+
+    // Google ML Kit
+    implementation("com.google.mlkit:text-recognition:16.0.1")
+    implementation("com.google.mlkit:barcode-scanning:17.3.0")
+
+    // CameraX core library
+    implementation("androidx.camera:camera-core:1.7.0")
+    implementation("androidx.camera:camera-camera2:1.7.0")
+    implementation("androidx.camera:camera-lifecycle:1.7.0")
+    implementation("androidx.camera:camera-view:1.7.0")
+
+    // NFC & ePassport / eID (JMRTD, Scuba, Bouncy Castle)
+    implementation("org.jmrtd:jmrtd:0.8.11")
+    implementation("net.sf.scuba:scuba-sc-android:0.1.2")
+    implementation("org.bouncycastle:bcprov-jdk18on:1.87")
 }

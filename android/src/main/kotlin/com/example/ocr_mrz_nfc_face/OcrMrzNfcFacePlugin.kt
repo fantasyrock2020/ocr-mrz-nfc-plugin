@@ -9,7 +9,7 @@ class OcrMrzNfcFacePlugin :
     override fun onAttachedToEngine(flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
         OcrMrzNfcFacePluginApi.setUp(flutterPluginBinding.binaryMessenger, this)
     }
-    
+
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         OcrMrzNfcFacePluginApi.setUp(binding.binaryMessenger, null)
     }
