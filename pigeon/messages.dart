@@ -27,16 +27,16 @@ abstract class OcrMrzNfcFacePluginApi {
   Map<String?, Object?>? parseMrz(String text);
   Map<String?, Object?>? parseMrzLines(List<String> lines);
 
-  @async
+  @asyncCallback
   Map<String?, Object?>? parseMrzFromBytes(Uint8List bytes);
 
-  @async
+  @asyncCallback
   Map<String?, Object?>? parseMrzFromImage(String path);
 
-  @async
+  @asyncCallback
   Map<String?, Object?>? parseOcrFromBytes(Uint8List bytes);
 
-  @async
+  @asyncCallback
   Map<String?, Object?>? parseOcrFromImage(String path);
 
   @async

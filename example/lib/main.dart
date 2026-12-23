@@ -21,10 +21,12 @@ class _MyAppState extends State<MyApp> {
   final ImagePicker _picker = ImagePicker();
   MrzResult? _mrzResult;
   OcrResult? _ocrResult;
+  bool _isNfcEnabled = false;
 
   @override
   void initState() {
     super.initState();
+    _onDetectNfcEnabled();
     // _plugin.openCamera(
     //   ScanConfig(
     //     mrzConfig: MrzConfig(
@@ -57,6 +59,26 @@ class _MyAppState extends State<MyApp> {
     }
   }
 
+  Future<void> _onDetectNfcEnabled() async {
+    final isEnabled = await _plugin.isNfcEnabled();
+    setState(() {
+      _isNfcEnabled = isEnabled;
+    });
+  }
+
+  Future<void> _onStartScanNfc() async {
+    if (!_isNfcEnabled) {
+      debugPrint('NFC is not enabled');
+      return;
+    }
+    final result = await _plugin.startScanNfc(
+      docNumber: '123456789',
+      birthDate: '19900101',
+      expiryDate: '20300101',
+    );
+    debugPrint('NFC Scan Result: $result');
+  }
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -82,6 +104,15 @@ class _MyAppState extends State<MyApp> {
                     FilledButton(
                       onPressed: _onPickFrontImage,
                       child: Text('Front'),
+                    ),
+                  ],
+                ),
+                Column(
+                  children: [
+                    Text(''),
+                    FilledButton(
+                      onPressed: _onStartScanNfc,
+                      child: Text('Scan NFC: $_isNfcEnabled'),
                     ),
                   ],
                 ),

@@ -67,10 +67,10 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
 interface OcrMrzNfcFacePluginApi {
   fun parseMrz(text: String): Map<String?, Any?>?
   fun parseMrzLines(lines: List<String>): Map<String?, Any?>?
-  suspend fun parseMrzFromBytes(bytes: ByteArray): Map<String?, Any?>?
-  suspend fun parseMrzFromImage(path: String): Map<String?, Any?>?
-  suspend fun parseOcrFromBytes(bytes: ByteArray): Map<String?, Any?>?
-  suspend fun parseOcrFromImage(path: String): Map<String?, Any?>?
+  fun parseMrzFromBytes(bytes: ByteArray, callback: (Result<Map<String?, Any?>?>) -> Unit)
+  fun parseMrzFromImage(path: String, callback: (Result<Map<String?, Any?>?>) -> Unit)
+  fun parseOcrFromBytes(bytes: ByteArray, callback: (Result<Map<String?, Any?>?>) -> Unit)
+  fun parseOcrFromImage(path: String, callback: (Result<Map<String?, Any?>?>) -> Unit)
   suspend fun openCamera(data: Map<String?, Any?>?): Map<String?, Any?>?
   fun closeCamera(): Boolean
   fun isNfcSupported(): Boolean
@@ -127,13 +127,14 @@ interface OcrMrzNfcFacePluginApi {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val bytesArg = args[0] as ByteArray
-            CoroutineScope(Dispatchers.Main).launch {
-              val wrapped: List<Any?> = try {
-                listOf(api.parseMrzFromBytes(bytesArg))
-              } catch (exception: Throwable) {
-                MessagesPigeonUtils.wrapError(exception)
+            api.parseMrzFromBytes(bytesArg) { result: Result<Map<String?, Any?>?> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(MessagesPigeonUtils.wrapError(error))
+              } else {
+                val data = result.getOrNull()
+                reply.reply(MessagesPigeonUtils.wrapResult(data))
               }
-              reply.reply(wrapped)
             }
           }
         } else {
@@ -146,13 +147,14 @@ interface OcrMrzNfcFacePluginApi {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val pathArg = args[0] as String
-            CoroutineScope(Dispatchers.Main).launch {
-              val wrapped: List<Any?> = try {
-                listOf(api.parseMrzFromImage(pathArg))
-              } catch (exception: Throwable) {
-                MessagesPigeonUtils.wrapError(exception)
+            api.parseMrzFromImage(pathArg) { result: Result<Map<String?, Any?>?> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(MessagesPigeonUtils.wrapError(error))
+              } else {
+                val data = result.getOrNull()
+                reply.reply(MessagesPigeonUtils.wrapResult(data))
               }
-              reply.reply(wrapped)
             }
           }
         } else {
@@ -165,13 +167,14 @@ interface OcrMrzNfcFacePluginApi {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val bytesArg = args[0] as ByteArray
-            CoroutineScope(Dispatchers.Main).launch {
-              val wrapped: List<Any?> = try {
-                listOf(api.parseOcrFromBytes(bytesArg))
-              } catch (exception: Throwable) {
-                MessagesPigeonUtils.wrapError(exception)
+            api.parseOcrFromBytes(bytesArg) { result: Result<Map<String?, Any?>?> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(MessagesPigeonUtils.wrapError(error))
+              } else {
+                val data = result.getOrNull()
+                reply.reply(MessagesPigeonUtils.wrapResult(data))
               }
-              reply.reply(wrapped)
             }
           }
         } else {
@@ -184,13 +187,14 @@ interface OcrMrzNfcFacePluginApi {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val pathArg = args[0] as String
-            CoroutineScope(Dispatchers.Main).launch {
-              val wrapped: List<Any?> = try {
-                listOf(api.parseOcrFromImage(pathArg))
-              } catch (exception: Throwable) {
-                MessagesPigeonUtils.wrapError(exception)
+            api.parseOcrFromImage(pathArg) { result: Result<Map<String?, Any?>?> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(MessagesPigeonUtils.wrapError(error))
+              } else {
+                val data = result.getOrNull()
+                reply.reply(MessagesPigeonUtils.wrapResult(data))
               }
-              reply.reply(wrapped)
             }
           }
         } else {

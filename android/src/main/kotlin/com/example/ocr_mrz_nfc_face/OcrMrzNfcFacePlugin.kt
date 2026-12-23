@@ -6,11 +6,9 @@ import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.nfc.NfcAdapter
-import android.util.Log
 import com.example.ocr_mrz_nfc_face.config.ScanConfig
 import com.example.ocr_mrz_nfc_face.mrz.MrzParser
 import com.example.ocr_mrz_nfc_face.ocr.OcrParser
-import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
@@ -62,62 +60,76 @@ class OcrMrzNfcFacePlugin :
         return mrzResult?.toMap()
     }
 
-    override suspend fun parseMrzFromBytes(bytes: ByteArray): Map<String?, Any?>? {
+    override fun parseMrzFromBytes(
+        bytes: ByteArray,
+        callback: (Result<Map<String?, Any?>?>) -> Unit
+    ) {
         if (bytes.isEmpty()) {
-            Log.e("INVALID_ARGUMENT", "Bytes parameter is required", null)
-            return null
+            throw FlutterError("INVALID_ARGUMENT", "Bytes parameter is required", null)
         }
         try {
             val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-            if (bitmap == null) {
-                Log.e("IMAGE_LOAD_FAILED", "Could not decode image bytes", null)
-                return null
-            }
+                ?: throw FlutterError("IMAGE_LOAD_FAILED", "Could not decode image bytes", null)
+
             val inputImage = InputImage.fromBitmap(bitmap, 0)
-            val result = Tasks.await(recognizer.process(inputImage))
-            if (result != null && result.text.isNotEmpty()) {
-                val mrzResult = MrzParser.parse(result.text)
-                return mrzResult?.toMap()
-            }
+            processMrzImage(inputImage, callback)
         } catch (e: Exception) {
-            Log.e("IMAGE_LOAD_FAILED", "Failed to load image: ${e.message}", null)
+            throw FlutterError("IMAGE_LOAD_FAILED", "Failed to load image: ${e.message}", null)
         }
-        return null
     }
 
-    override suspend fun parseMrzFromImage(path: String): Map<String?, Any?>? {
+    override fun parseMrzFromImage(
+        path: String,
+        callback: (Result<Map<String?, Any?>?>) -> Unit
+    ) {
         if (path.isEmpty()) {
-            return null
+            throw FlutterError("INVALID_ARGUMENT", "Image path is required", null)
         }
         val file = File(path)
         if (!file.exists()) {
-            return null
+            throw FlutterError("FILE_NOT_FOUND", "File does not exist: $path", null)
         }
 
         try {
             val inputImage = InputImage.fromFilePath(context, Uri.fromFile(file))
-            val result = Tasks.await(recognizer.process(inputImage))
-            if (result != null && result.text.isNotEmpty()) {
-                val mrzResult = MrzParser.parse(result.text)
-                return mrzResult?.toMap()
-            }
+            processMrzImage(inputImage, callback)
         } catch (e: Exception) {
-            Log.e("IMAGE_LOAD_FAILED", "Failed to load image: ${e.message}", null)
+            throw FlutterError("IMAGE_LOAD_FAILED", "Failed to load image: ${e.message}", null)
         }
-        return null
     }
 
-    override suspend fun parseOcrFromBytes(bytes: ByteArray): Map<String?, Any?>? {
+    private fun processMrzImage(image: InputImage, callback: (Result<Map<String?, Any?>?>) -> Unit) {
+        recognizer.process(image)
+            .addOnSuccessListener { visionText ->
+                val mrzResult = MrzParser.parse(visionText.text)
+                callback(Result.success(mrzResult?.toMap()))
+            }
+            .addOnFailureListener { e ->
+                throw FlutterError(
+                    "PROCESSING_FAILED",
+                    "ML Kit failed to process image: ${e.message}",
+                    null
+                )
+            }
+    }
+
+    override fun parseOcrFromBytes(
+        bytes: ByteArray,
+        callback: (Result<Map<String?, Any?>?>) -> Unit
+    ) {
         if (bytes.isEmpty()) {
             throw FlutterError("INVALID_ARGUMENT", "Bytes parameter is required", null)
         }
         val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
             ?: throw FlutterError("IMAGE_LOAD_FAILED", "Could not decode image bytes", null)
 
-        return processOcrImage(InputImage.fromBitmap(bitmap, 0))
+        processOcrImage(InputImage.fromBitmap(bitmap, 0), callback)
     }
 
-    override suspend fun parseOcrFromImage(path: String): Map<String?, Any?>? {
+    override fun parseOcrFromImage(
+        path: String,
+        callback: (Result<Map<String?, Any?>?>) -> Unit
+    ) {
         if (path.isEmpty()) {
             throw FlutterError("INVALID_ARGUMENT", "Image path is required", null)
         }
@@ -130,23 +142,33 @@ class OcrMrzNfcFacePlugin :
         } catch (e: Exception) {
             throw FlutterError("IMAGE_LOAD_FAILED", "Failed to load image: ${e.message}", null)
         }
-        return processOcrImage(inputImage)
+        processOcrImage(inputImage, callback)
     }
 
-    private fun processOcrImage(image: InputImage): Map<String?, Any?>? =
+    private fun processOcrImage(image: InputImage, callback: (Result<Map<String?, Any?>?>) -> Unit) {
         try {
-            val result = Tasks.await(scanner.process(image))
-            if (result != null && result.isNotEmpty()) {
-                val ocr = OcrParser.parse(result.firstNotNullOfOrNull { it.rawValue })
-                return ocr?.toMap()
-            } else {
-                throw FlutterError("PROCESSING_FAILED", "ML Kit failed to process image", null)
-            }
+            scanner.process(image)
+                .addOnSuccessListener { visionText ->
+                    val ocrResult = OcrParser.parse(visionText.firstNotNullOfOrNull { it.rawValue })
+                    callback(Result.success(ocrResult?.toMap()))
+                }
+                .addOnFailureListener { e ->
+                    throw FlutterError(
+                        "PROCESSING_FAILED",
+                        "ML Kit failed to process image: ${e.message}",
+                        null
+                    )
+                }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            throw FlutterError("PROCESSING_FAILED", "ML Kit failed to process image: ${e.message}", null)
+            throw FlutterError(
+                "PROCESSING_FAILED",
+                "ML Kit failed to process image: ${e.message}",
+                null
+            )
         }
+    }
 
     override suspend fun openCamera(data: Map<String?, Any?>?): Map<String?, Any?>? {
         val currentActivity = activity ?: throw FlutterError(
