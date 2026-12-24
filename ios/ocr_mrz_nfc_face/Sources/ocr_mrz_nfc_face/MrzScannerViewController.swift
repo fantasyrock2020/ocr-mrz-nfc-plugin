@@ -67,17 +67,15 @@ final class MrzScannerViewController: UIViewController, AVCaptureVideoDataOutput
         frameView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(frameView)
 
-        NSLayoutConstraint.activate([
-            closeButton.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 12),
-            closeButton.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20),
-            titleLabel.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 12),
-            titleLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 72),
-            titleLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -72),
-            frameView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 24),
-            frameView.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -24),
-            frameView.centerYAnchor.constraint(equalTo: view.centerYAnchor),
-            frameView.heightAnchor.constraint(equalToConstant: 150)
-        ])
+//        NSLayoutConstraint.activate([
+//            titleLabel.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 12),
+//            titleLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 72),
+//            titleLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -72),
+//            frameView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 24),
+//            frameView.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -24),
+//            frameView.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+//            frameView.heightAnchor.constraint(equalToConstant: 150)
+//        ])
     }
 
     override func viewDidLayoutSubviews() {
@@ -176,69 +174,73 @@ final class MrzScannerViewController: UIViewController, AVCaptureVideoDataOutput
 
 enum MrzParser {
     static func extract(from lines: [String]) -> [String?: Any?]? {
-        for line in lines {
-            let td1Lines = lines.filter { $0.count == 30 }
-            if td1Lines.count >= 3 {
-                let candidate = Array(td1Lines.prefix(3))
-                return parse(candidate)
-            }
-            let td2Lines = lines.filter { $0.count == 36 }
-            if td2Lines.count >= 2 {
-                let candidate = Array(td2Lines.prefix(2))
-                return parse(candidate)
-            }
-            let td3Lines = lines.filter { $0.count == 44 }
-            if td3Lines.count >= 2 {
-                let candidate = Array(td3Lines.prefix(2))
-                return parse(candidate)
-            }
+        let td1Line = lines.first
+        if td1Line?.count == 30 {
+            return parseTd1(lines)
         }
+//        let td1Lines = lines.filter { $0.count == 30 }
+//        if td1Lines.count >= 3 {
+//            let candidate = Array(td1Lines.prefix(3))
+//            return parseTd1(candidate)
+//        }
+//        let td2Lines = lines.filter { $0.count == 36 }
+//        if td2Lines.count >= 2 {
+//            let candidate = Array(td2Lines.prefix(2))
+//            return parseTd2(candidate)
+//        }
+//        let td3Lines = lines.filter { $0.count == 44 }
+//        if td3Lines.count >= 2 {
+//            let candidate = Array(td3Lines.prefix(2))
+//            return parseTd3(candidate)
+//        }
         return nil
     }
-
-    private static func parse(_ lines: [String]) -> [String?: Any?]? {
-        guard lines.count == 1 || lines.count == 2 || lines.count == 3 else { return nil }
-        let raw = lines.joined(separator: "\n")
-
-        if lines.count == 2, lines[0].count == 44, lines[1].count == 44 {
-            let first = lines[0], second = lines[1]
-            return baseMap(
-                documentType: String(first.prefix(2)), countryCode: String(first.dropFirst(2).prefix(3)),
-                surname: String(second.prefix(0)), givenNames: "", documentNumber: String(first.dropFirst(5).prefix(9)),
-                documentNumberCheckDigit: char(first, at: 14), nationality: String(first.dropFirst(10).prefix(3)),
-                birthDate: String(second.prefix(6)), birthDateCheckDigit: char(second, at: 6), sex: char(second, at: 7),
-                expiryDate: String(second.dropFirst(8).prefix(6)), expiryDateCheckDigit: char(second, at: 14),
-                optionalData: String(second.dropFirst(15).prefix(14)), compositeCheckDigit: char(second, at: 43),
-                format: "TD3", rawMrz: raw
-            )
-        }
-
-        if lines.count == 2, lines[0].count == 36, lines[1].count == 36 {
-            let first = lines[0], second = lines[1]
-            return baseMap(
-                documentType: String(first.prefix(2)), countryCode: String(first.dropFirst(2).prefix(3)),
-                surname: String(second.prefix(0)), givenNames: "", documentNumber: String(first.dropFirst(5).prefix(9)),
-                documentNumberCheckDigit: char(first, at: 14), nationality: String(first.dropFirst(10).prefix(3)),
-                birthDate: String(second.prefix(6)), birthDateCheckDigit: char(second, at: 6), sex: char(second, at: 7),
-                expiryDate: String(second.dropFirst(8).prefix(6)), expiryDateCheckDigit: char(second, at: 14),
-                optionalData: String(second.dropFirst(15).prefix(11)), compositeCheckDigit: char(second, at: 35),
-                format: "TD2", rawMrz: raw
-            )
-        }
-
-        if lines.count == 3, lines.allSatisfy({ $0.count == 30 }) {
-            let first = lines[0], second = lines[1]
-            return baseMap(
-                documentType: String(first.prefix(2)), countryCode: String(first.dropFirst(2).prefix(3)),
-                surname: "", givenNames: "", documentNumber: String(first.dropFirst(5).prefix(9)),
-                documentNumberCheckDigit: char(first, at: 14), nationality: String(second.dropFirst(10).prefix(3)),
-                birthDate: String(second.prefix(6)), birthDateCheckDigit: char(second, at: 6), sex: char(second, at: 7),
-                expiryDate: String(second.dropFirst(8).prefix(6)), expiryDateCheckDigit: char(second, at: 14),
-                optionalData: String(second.dropFirst(15).prefix(15)), compositeCheckDigit: char(second, at: 29),
-                format: "TD1", rawMrz: raw
-            )
-        }
-        return nil
+    
+    private static func parseTd1(_ lines: [String]) -> [String?: Any?]? {
+        let first = lines[0], second = lines[1]
+        let name = parseName(lines[2])
+        return baseMap(
+            documentType: String(first.prefix(2)), countryCode: String(first.dropFirst(2).prefix(3)),
+            surname: name.0, givenNames: name.1, documentNumber: String(first.dropFirst(5).prefix(9)),
+            documentNumberCheckDigit: char(first, at: 14), nationality: String(second.dropFirst(10).prefix(3)),
+            birthDate: String(second.prefix(6)), birthDateCheckDigit: char(second, at: 6), sex: char(second, at: 7),
+            expiryDate: String(second.dropFirst(8).prefix(6)), expiryDateCheckDigit: char(second, at: 14),
+            optionalData: String(second.dropFirst(15).prefix(15)), compositeCheckDigit: char(second, at: 29),
+            format: "TD1"
+        )
+    }
+    
+    private static func parseTd2(_ lines: [String]) -> [String?: Any?]? {
+        let first = lines[0], second = lines[1]
+        return baseMap(
+            documentType: String(first.prefix(2)), countryCode: String(first.dropFirst(2).prefix(3)),
+            surname: String(second.prefix(0)), givenNames: "", documentNumber: String(first.dropFirst(5).prefix(9)),
+            documentNumberCheckDigit: char(first, at: 14), nationality: String(first.dropFirst(10).prefix(3)),
+            birthDate: String(second.prefix(6)), birthDateCheckDigit: char(second, at: 6), sex: char(second, at: 7),
+            expiryDate: String(second.dropFirst(8).prefix(6)), expiryDateCheckDigit: char(second, at: 14),
+            optionalData: String(second.dropFirst(15).prefix(11)), compositeCheckDigit: char(second, at: 35),
+            format: "TD2"
+        )
+    }
+    
+    private static func parseTd3(_ lines: [String]) -> [String?: Any?]? {
+        let first = lines[0], second = lines[1]
+        return baseMap(
+            documentType: String(first.prefix(2)), countryCode: String(first.dropFirst(2).prefix(3)),
+            surname: String(second.prefix(0)), givenNames: "", documentNumber: String(first.dropFirst(5).prefix(9)),
+            documentNumberCheckDigit: char(first, at: 14), nationality: String(first.dropFirst(10).prefix(3)),
+            birthDate: String(second.prefix(6)), birthDateCheckDigit: char(second, at: 6), sex: char(second, at: 7),
+            expiryDate: String(second.dropFirst(8).prefix(6)), expiryDateCheckDigit: char(second, at: 14),
+            optionalData: String(second.dropFirst(15).prefix(14)), compositeCheckDigit: char(second, at: 43),
+            format: "TD3"
+        )
+    }
+    
+    private static func parseName(_ text: String) -> (String, String) {
+        let parts = text.components(separatedBy: "<<")
+        let surname: String = parts[0].replacingOccurrences(of: "<", with: "")
+        let given: String = parts[1].replacingOccurrences(of: "<", with: " ")
+        return (surname, given)
     }
 
     private static func char(_ text: String, at index: Int) -> String {
@@ -250,7 +252,7 @@ enum MrzParser {
                                 documentNumber: String, documentNumberCheckDigit: String, nationality: String,
                                 birthDate: String, birthDateCheckDigit: String, sex: String,
                                 expiryDate: String, expiryDateCheckDigit: String, optionalData: String,
-                                compositeCheckDigit: String, format: String, rawMrz: String) -> [String?: Any?] {
+                                compositeCheckDigit: String, format: String) -> [String?: Any?] {
         return [
             "documentType": documentType, "countryCode": countryCode, "surname": surname,
             "givenNames": givenNames, "documentNumber": documentNumber,
@@ -258,7 +260,7 @@ enum MrzParser {
             "birthDate": birthDate, "birthDateCheckDigit": birthDateCheckDigit, "sex": sex,
             "expiryDate": expiryDate, "expiryDateCheckDigit": expiryDateCheckDigit,
             "optionalData": optionalData, "compositeCheckDigit": compositeCheckDigit,
-            "format": format, "rawMrz": rawMrz, "isValid": true
+            "format": format, "isValid": true
         ]
     }
 }
