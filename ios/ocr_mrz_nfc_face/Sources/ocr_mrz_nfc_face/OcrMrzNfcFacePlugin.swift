@@ -2,6 +2,7 @@ import Flutter
 import AVFoundation
 import UIKit
 import Vision
+import CoreImage
 
 public class OcrMrzNfcFacePlugin: NSObject, FlutterPlugin, OcrMrzNfcFacePluginApi {
     private weak var registrar: FlutterPluginRegistrar?
@@ -131,52 +132,81 @@ public class OcrMrzNfcFacePlugin: NSObject, FlutterPlugin, OcrMrzNfcFacePluginAp
     public func stopScanNfc() throws -> Bool { true }
     
     private func parseOcrResult(_ data: Data, completion: @escaping (Result<[String?: Any?]?, Error>) -> Void) {
-        parseOcrText(data) { result in
-            switch result {
-            case .success(let text):
-                guard let text else {
-                    completion(.success(nil))
-                    return
+        let request = VNDetectBarcodesRequest { request, error in
+            if let error {
+                if let result = Self.scanQrWithCoreImage(data) {
+                    completion(.success(result))
+                } else {
+                    completion(.failure(PigeonError(
+                        code: "PROCESSING_FAILED",
+                        message: "Vision failed to scan QR code: \(error.localizedDescription)",
+                        details: nil
+                    )))
                 }
-                completion(.success([
-                    "idNumber": "",
-                    "oldIdNumber": "",
-                    "fullName": "",
-                    "dob": "",
-                    "sex": "",
-                    "address": "",
-                    "issueDate": "",
-                    "fullText": text
-                ]))
-            case .failure(let error):
-                completion(.failure(error))
+                return
+            }
+
+            let observations = request.results as? [VNBarcodeObservation] ?? []
+            let result = observations
+                .compactMap { $0.payloadStringValue }
+                .compactMap(Self.parseQrPayload)
+                .first ?? Self.scanQrWithCoreImage(data)
+            completion(.success(result))
+        }
+        request.symbologies = [.qr]
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            let handler = VNImageRequestHandler(data: data, options: [:])
+            do { try handler.perform([request]) }
+            catch {
+                if let result = Self.scanQrWithCoreImage(data) {
+                    completion(.success(result))
+                } else {
+                    completion(.failure(PigeonError(
+                        code: "IMAGE_LOAD_FAILED",
+                        message: "Could not scan QR code: \(error.localizedDescription)",
+                        details: nil
+                    )))
+                }
             }
         }
     }
-    
-    private func parseOcrText(_ data: Data, completion: @escaping (Result<String?, Error>) -> Void) {
-        guard let image = UIImage(data: data), let cgImage = image.cgImage else {
-            completion(.success(nil))
-            return
+
+    private static func scanQrWithCoreImage(_ data: Data) -> [String?: Any?]? {
+        guard let image = CIImage(data: data),
+              let detector = CIDetector(
+                ofType: CIDetectorTypeQRCode,
+                context: nil,
+                options: [CIDetectorAccuracy: CIDetectorAccuracyHigh]
+              ) else { return nil }
+
+        let features = detector.features(in: image) as? [CIQRCodeFeature] ?? []
+        return features
+            .compactMap { $0.messageString }
+            .compactMap(parseQrPayload)
+            .first
+    }
+
+    private static func parseQrPayload(_ payload: String) -> [String?: Any?]? {
+        let fields = payload.components(separatedBy: "|")
+        guard fields.count >= 7 else { return nil }
+
+        func formatDate(_ value: String) -> String {
+            guard value.count == 8 else { return value }
+            let start = value.startIndex
+            let dayEnd = value.index(start, offsetBy: 2)
+            let monthEnd = value.index(dayEnd, offsetBy: 2)
+            return "\(value[start..<dayEnd])/\(value[dayEnd..<monthEnd])/\(value[monthEnd...])"
         }
-        
-        let request = VNRecognizeTextRequest { request, error in
-            if let error {
-                completion(.failure(error))
-                return
-            }
-            let text = (request.results as? [VNRecognizedTextObservation])?
-                .compactMap { $0.topCandidates(1).first?.string }
-                .joined(separator: "\n")
-            completion(.success(text))
-        }
-        request.recognitionLevel = .accurate
-        request.usesLanguageCorrection = false
-        
-        DispatchQueue.global(qos: .userInitiated).async {
-            let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
-            do { try handler.perform([request]) }
-            catch { completion(.failure(error)) }
-        }
+
+        return [
+            "idNumber": fields[0].trimmingCharacters(in: .whitespacesAndNewlines),
+            "oldIdNumber": fields[1].trimmingCharacters(in: .whitespacesAndNewlines),
+            "fullName": fields[2].trimmingCharacters(in: .whitespacesAndNewlines),
+            "dob": formatDate(fields[3].trimmingCharacters(in: .whitespacesAndNewlines)),
+            "sex": fields[4].trimmingCharacters(in: .whitespacesAndNewlines),
+            "address": fields[5].trimmingCharacters(in: .whitespacesAndNewlines),
+            "issueDate": formatDate(fields[6].trimmingCharacters(in: .whitespacesAndNewlines))
+        ]
     }
 }
