@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'dart:async';
 
 import 'package:ocr_mrz_nfc_face/ocr_mrz_nfc_face.dart';
+import 'package:ocr_mrz_nfc_face_example/camera_preview.dart';
 
 void main() {
   runApp(const MyApp());
@@ -27,16 +28,12 @@ class _MyAppState extends State<MyApp> {
   void initState() {
     super.initState();
     _onDetectNfcEnabled();
-    // _plugin.openCamera(
-    //   ScanConfig(
-    //     mrzConfig: MrzConfig(
-    //       maskBackgroundColor: Colors.white,
-    //       borderColor: Colors.yellow,
-    //       title: 'Scan MRZ',
-    //       textColor: Colors.pink,
-    //     ),
-    //   ),
-    // );
+  }
+
+  Future<void> _onOpenCamera() async {
+    Navigator.push(context, MaterialPageRoute(builder:(context) {
+      return CameraPreview();
+    },));
   }
 
   Future<void> _onPickBackImage() async {
@@ -89,6 +86,10 @@ class _MyAppState extends State<MyApp> {
             child: Column(
               spacing: 16,
               children: [
+                FilledButton(
+                  onPressed: _onOpenCamera,
+                  child: Text('Open Camera'),
+                ),
                 Column(
                   children: [
                     Text('${_mrzResult ?? ''}'),
